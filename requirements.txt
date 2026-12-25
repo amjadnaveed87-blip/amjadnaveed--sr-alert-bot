@@ -1,0 +1,2 @@
+# Zero external third-party packages required!
+# This bot runs entirely on the Python 3.10+ standard library.
