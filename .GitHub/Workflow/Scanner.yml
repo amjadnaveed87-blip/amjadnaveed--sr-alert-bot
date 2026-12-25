@@ -1,0 +1,55 @@
+name: amjadnaveed -sr-alert-bot 
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sr-alert-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Restore cooldown state
+        id: restore-state
+        uses: actions/cache/restore@v4
+        with:
+          path: data/state.json
+          key: sr-state-${{ github.run_id }}
+          restore-keys: |
+            sr-state-
+
+      - name: Run 5m High-Probability Scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MIN_PROBABILITY: "70"
+          MIN_VOLUME_RATIO: "1.25"
+          MIN_DIRECTIONAL_PRESSURE_PCT: "55"
+          TOP_CRYPTO_COUNT: "25"
+          ENABLE_CRYPTO: "true"
+          ENABLE_FOREX: "true"
+          STATE_FILE: "data/state.json"
+        run: python main.py --once
+
+      - name: Save cooldown state
+        if: always() && hashFiles('data/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/state.json
+          key: sr-state-${{ github.run_id }}
